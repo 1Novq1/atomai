@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>FruitLens — детекция фруктов и КБЖУ</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen">
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-20">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center gap-4 justify-between">
+      <div class="flex items-center gap-3">
+        <div class="text-3xl">🍎</div>
+        <div>
+          <h1 class="text-xl font-bold leading-tight">FruitLens</h1>
+          <p class="text-xs text-slate-500">Фрукты, порции и пищевая ценность</p>
+        </div>
+      </div>
+      <nav class="flex gap-1">
+        <button data-tab="analyze" class="tab-btn tab-active px-4 py-2 border-b-2 font-medium">Анализ</button>
+        <button data-tab="history" class="tab-btn px-4 py-2 border-b-2 border-transparent font-medium text-slate-500 hover:text-slate-800">
+          История <span id="historyBadge" class="ml-1 text-xs bg-slate-200 text-slate-700 rounded-full px-2 py-0.5">0</span>
+        </button>
+      </nav>
+      <div id="modelInfo" class="text-xs text-slate-500 text-right">Модель: загрузка…</div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 py-6">
+    <!-- ======================= АНАЛИЗ ======================= -->
+    <section id="tab-analyze">
+      <div class="grid lg:grid-cols-5 gap-6">
+        <div class="lg:col-span-3 space-y-4">
+          <div id="dropzone" role="button" tabindex="0" aria-label="Выбрать фотографию фруктов" class="relative bg-white border-2 border-dashed border-slate-300 rounded-2xl p-6 text-center cursor-pointer transition hover:border-green-500">
+            <input id="fileInput" type="file" accept="image/jpeg,image/png" class="hidden" />
+            <div id="dzEmpty">
+              <div class="text-5xl mb-2">📷</div>
+              <p class="font-semibold">Перетащите фото сюда или нажмите для выбора</p>
+              <p class="text-sm text-slate-500 mt-1">JPEG / PNG, до <span id="maxMb">15</span> МБ</p>
+            </div>
+            <div id="dzPreview" class="hidden">
+              <img id="previewImg" class="max-h-[480px] mx-auto rounded-lg shadow" alt="Результат" />
+              <p id="previewName" class="text-xs text-slate-500 mt-2"></p>
+            </div>
+            <div id="loader" class="hidden absolute inset-0 bg-white/80 rounded-2xl flex flex-col items-center justify-center gap-3">
+              <div class="w-10 h-10 border-4 border-green-600 border-t-transparent rounded-full animate-spin"></div>
+              <p class="text-sm font-medium">Распознаём…</p>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 flex flex-wrap items-center gap-4">
+            <label class="text-sm flex items-center gap-3 grow">
+              <span class="whitespace-nowrap">Порог уверенности</span>
+              <input id="confRange" type="range" min="0.05" max="0.95" step="0.01" value="0.35" class="grow accent-green-600" />
+              <span id="confVal" class="font-mono w-10 text-right">0.35</span>
+            </label>
+            <button id="detectBtn" disabled class="px-5 py-2 rounded-lg bg-green-600 text-white font-semibold disabled:opacity-40 hover:bg-green-700">Распознать</button>
+            <label class="text-sm flex items-center gap-2"><input id="showOriginal" type="checkbox" class="accent-green-600" disabled /> Показать оригинал</label>
+          </div>
+
+          <p id="analysisStatus" role="status" aria-live="polite" class="analysis-status">Выберите фото с яблоками, бананами, грушами или апельсинами.</p>
+          <details id="detTableWrap" class="hidden bg-white rounded-2xl border border-slate-200 p-4">
+            <summary class="font-semibold mb-2 cursor-pointer">Найденные объекты (<span id="detTotal">0</span>)</summary>
+            <div class="max-h-64 overflow-auto">
+              <table class="w-full text-sm">
+                <thead class="text-left text-slate-500 sticky top-0 bg-white">
+                  <tr><th class="py-1">#</th><th>Фрукт</th><th>Уверенность</th><th>Координаты рамки</th></tr>
+                </thead>
+                <tbody id="detTbody"></tbody>
+              </table>
+            </div>
+          </details>
+        </div>
+
+        <div class="lg:col-span-2 space-y-4">
+          <div class="bg-white rounded-2xl border border-slate-200 p-4">
+            <h3 class="font-semibold mb-3">Количество объектов</h3>
+            <div id="countCards" class="grid grid-cols-2 gap-3"></div>
+            <p id="pearNote" class="hidden text-xs text-amber-700 bg-amber-50 rounded-lg p-2 mt-3">
+              ⚠️ Временная модель COCO (yolo11n.pt) не содержит класса «груша». Положите кастомные веса в <code>weights/best.pt</code>.
+            </p>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 p-4">
+            <div class="flex items-center justify-between mb-1">
+              <h3 class="font-semibold">КБЖУ порции</h3>
+              <button id="resetWeights" class="text-xs text-green-700 hover:underline" disabled>Вес по умолчанию</button>
+            </div>
+            <p class="text-xs text-slate-500 mb-3">Введите вес (г) каждого вида фруктов. По умолчанию: количество × средний вес плода (USDA).</p>
+            <table class="w-full text-sm">
+              <thead class="text-left text-slate-500"><tr><th>Фрукт</th><th class="w-24">Вес, г</th><th class="text-right">Ккал</th><th class="text-right">Б/Ж/У, г</th></tr></thead>
+              <tbody id="nutriTbody"></tbody>
+              <tfoot>
+                <tr class="border-t font-semibold">
+                  <td class="pt-2">Итого</td><td id="totWeight" class="pt-2">0 г</td>
+                  <td id="totKcal" class="pt-2 text-right">0</td><td id="totPfc" class="pt-2 text-right">0 / 0 / 0</td>
+                </tr>
+              </tfoot>
+            </table>
+            <details class="mt-3 text-xs text-slate-500">
+              <summary class="cursor-pointer">Источник: USDA FoodData Central (на 100 г)</summary>
+              <ul id="fdcSources" class="mt-2 space-y-1"></ul>
+            </details>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 space-y-3">
+            <input id="noteInput" aria-label="Комментарий к анализу" maxlength="1000" placeholder="Комментарий (необязательно)" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+            <button id="saveBtn" disabled class="w-full px-5 py-3 rounded-lg bg-slate-900 text-white font-semibold disabled:opacity-40 hover:bg-slate-700">💾 Сохранить в историю</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================= ИСТОРИЯ ======================= -->
+    <section id="tab-history" class="hidden">
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 mb-4 flex flex-wrap gap-2 items-center">
+        <span class="text-sm text-slate-600 mr-2">Выбрано: <b id="selCount">0</b></span>
+        <button data-export="selected" data-fmt="csv" class="export-btn px-3 py-1.5 rounded-lg border text-sm disabled:opacity-40" disabled>Выбранные → CSV</button>
+        <button data-export="selected" data-fmt="json" class="export-btn px-3 py-1.5 rounded-lg border text-sm disabled:opacity-40" disabled>Выбранные → JSON</button>
+        <span class="mx-2 h-6 w-px bg-slate-200"></span>
+        <button data-export="all" data-fmt="csv" class="export-btn px-3 py-1.5 rounded-lg bg-green-600 text-white text-sm">Вся история → CSV</button>
+        <button data-export="all" data-fmt="json" class="export-btn px-3 py-1.5 rounded-lg bg-green-600 text-white text-sm">Вся история → JSON</button>
+        <button id="refreshHistory" class="ml-auto px-3 py-1.5 rounded-lg border text-sm">⟳ Обновить</button>
+      </div>
+      <div class="bg-white rounded-2xl border border-slate-200 overflow-x-auto">
+        <table class="w-full text-sm">
+          <thead class="bg-slate-50 text-left text-slate-500">
+            <tr>
+              <th class="p-3"><input id="selAll" type="checkbox" class="accent-green-600" /></th>
+              <th class="p-3">Фото</th><th class="p-3">Дата</th>
+              <th class="p-3">🍎</th><th class="p-3">🍌</th><th class="p-3">🍐</th><th class="p-3">🍊</th>
+              <th class="p-3">Вес, г</th><th class="p-3">Ккал</th><th class="p-3">Б/Ж/У</th><th class="p-3">Действия</th>
+            </tr>
+          </thead>
+          <tbody id="historyTbody"></tbody>
+        </table>
+        <p id="historyEmpty" class="p-8 text-center text-slate-500 hidden">История пуста — сохраните первый анализ.</p>
+      </div>
+    </section>
+  </main>
+
+  <!-- Модальное окно записи -->
+  <div id="modal" class="hidden fixed inset-0 bg-black/50 z-30 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-5xl w-full max-h-[90vh] overflow-auto p-5">
+      <div class="flex justify-between items-center mb-3">
+        <h3 id="modalTitle" class="font-bold text-lg"></h3>
+        <button id="modalClose" class="text-2xl leading-none px-2">×</button>
+      </div>
+      <div id="modalBody"></div>
+    </div>
+  </div>
+
+  <div id="toast" class="hidden fixed bottom-5 right-5 z-40 px-4 py-3 rounded-lg shadow-lg text-white text-sm"></div>
+
+<script>
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const EMOJI = { apple: '🍎', banana: '🍌', pear: '🍐', orange: '🍊' };
+const state = { config: null, file: null, analysis: null, weights: {}, history: [], selected: new Set(), request: null, previewUrl: null };
+
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmt = (n, d = 1) => Number(n || 0).toLocaleString('ru-RU', { maximumFractionDigits: d, minimumFractionDigits: 0 });
+
+function toast(msg, type = 'ok') {
+  const t = $('#toast');
+  t.textContent = msg;
+  t.className = `fixed bottom-5 right-5 z-40 px-4 py-3 rounded-lg shadow-lg text-white text-sm ${type === 'err' ? 'bg-red-600' : 'bg-green-700'}`;
+  clearTimeout(t._h); t._h = setTimeout(() => t.classList.add('hidden'), 3500);
+}
+
+async function api(url, opts = {}) {
+  const r = await fetch(url, opts);
+  if (!r.ok) {
+    let detail = r.statusText;
+    try { const j = await r.json(); detail = typeof j.detail === 'string' ? j.detail : JSON.stringify(j.detail); } catch {}
+    throw new Error(detail);
+  }
+  return r.status === 204 ? null : r.json();
+}
+
+/* ---------------- Tabs ---------------- */
+$$('.tab-btn').forEach(b => b.addEventListener('click', () => {
+  $$('.tab-btn').forEach(x => { x.classList.remove('tab-active'); x.classList.add('border-transparent', 'text-slate-500'); });
+  b.classList.add('tab-active'); b.classList.remove('border-transparent', 'text-slate-500');
+  $('#tab-analyze').classList.toggle('hidden', b.dataset.tab !== 'analyze');
+  $('#tab-history').classList.toggle('hidden', b.dataset.tab !== 'history');
+  if (b.dataset.tab === 'history') loadHistory();
+}));
+
+/* ---------------- Config ---------------- */
+async function loadConfig() {
+  state.config = await api('/api/config');
+  $('#maxMb').textContent = state.config.max_upload_mb;
+  renderModelInfo(state.config.model);
+  $('#confRange').value = state.config.model.conf_threshold;
+  $('#confVal').textContent = Number(state.config.model.conf_threshold).toFixed(2);
+  $('#fdcSources').innerHTML = state.config.classes.map(c => {
+    const n = c.nutrition, p = n.per_100g;
+    return `<li>${EMOJI[c.name]} <b>${esc(c.label_ru)}</b>: <a class="text-green-700 underline" target="_blank" rel="noopener" href="${esc(n.fdc_url)}">FDC ID ${n.fdc_id}</a>
+      — ${esc(n.description)}; ${p.kcal} ккал, Б ${p.protein_g} / Ж ${p.fat_g} / У ${p.carbs_g} г; клетчатка ${p.fiber_g} г; на 100 г; 1 шт ≈ ${n.default_piece_g} г</li>`;
+  }).join('');
+  renderCounts({ apple: 0, banana: 0, pear: 0, orange: 0 });
+  state.weights = { apple: 0, banana: 0, pear: 0, orange: 0 };
+  renderNutritionRows();
+  recalcNutrition();
+}
+
+function renderModelInfo(m) {
+  const supported = m.supported_classes ? m.supported_classes.join(', ') : '—';
+  $('#modelInfo').innerHTML = `Модель: <b>${esc(m.weights)}</b> ${m.custom ? '(кастомная)' : '(COCO, временная)'}
+    <span class="${m.loaded ? 'text-green-600' : 'text-amber-600'}">● ${m.loaded ? 'готова' : 'загрузится при первом запросе'}</span><br/>классы: ${esc(supported)}`;
+  const noPear = m.loaded && m.supported_classes && !m.supported_classes.includes('pear');
+  $('#pearNote').classList.toggle('hidden', !noPear);
+}
+
+/* ---------------- Upload ---------------- */
+const dz = $('#dropzone'), fileInput = $('#fileInput');
+dz.addEventListener('click', () => fileInput.click());
+dz.addEventListener('keydown', ev => {
+  if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); fileInput.click(); }
+});
+['dragenter', 'dragover'].forEach(e => dz.addEventListener(e, ev => { ev.preventDefault(); dz.classList.add('dz-over'); }));
+['dragleave', 'drop'].forEach(e => dz.addEventListener(e, ev => { ev.preventDefault(); dz.classList.remove('dz-over'); }));
+dz.addEventListener('drop', ev => { const f = ev.dataTransfer.files[0]; if (f) setFile(f); });
+fileInput.addEventListener('change', () => { if (fileInput.files[0]) setFile(fileInput.files[0]); fileInput.value = ''; });
+$('#confRange').addEventListener('input', e => $('#confVal').textContent = Number(e.target.value).toFixed(2));
+
+function setFile(f) {
+  if (!state.config) return toast('Дождитесь подключения к приложению', 'err');
+  if (!['image/jpeg', 'image/png'].includes(f.type)) return toast('Поддерживаются только JPEG и PNG', 'err');
+  if (f.size > state.config.max_upload_mb * 1024 * 1024) return toast(`Файл больше ${state.config.max_upload_mb} МБ`, 'err');
+  state.file = f; state.analysis = null;
+  if (state.previewUrl) URL.revokeObjectURL(state.previewUrl);
+  state.previewUrl = URL.createObjectURL(f);
+  $('#previewImg').src = state.previewUrl;
+  $('#previewName').textContent = `${f.name} — ${(f.size / 1024).toFixed(0)} КБ`;
+  $('#dzEmpty').classList.add('hidden'); $('#dzPreview').classList.remove('hidden');
+  detect(); // сразу запускаем распознавание
+}
+
+$('#detectBtn').addEventListener('click', detect);
+$('#showOriginal').addEventListener('change', e => {
+  if (!state.analysis) return;
+  $('#previewImg').src = e.target.checked ? state.analysis.original_url : state.analysis.annotated_url;
+});
+
+async function detect() {
+  if (!state.file) return;
+  if (state.request) state.request.abort();
+  const request = new AbortController();
+  state.request = request;
+  state.analysis = null;
+  $('#previewImg').src = state.previewUrl;
+  $('#detTableWrap').classList.add('hidden');
+  $('#saveBtn').disabled = true;
+  $('#resetWeights').disabled = true;
+  $('#showOriginal').disabled = true; $('#showOriginal').checked = false;
+  state.weights = { apple: 0, banana: 0, pear: 0, orange: 0 };
+  renderCounts({}); renderNutritionRows(); recalcNutrition();
+  $('#analysisStatus').classList.remove('analysis-error');
+  $('#analysisStatus').textContent = 'Обрабатываем фото. Результат появится здесь.';
+  const fd = new FormData();
+  fd.append('file', state.file);
+  fd.append('conf', $('#confRange').value);
+  $('#loader').classList.remove('hidden'); $('#detectBtn').disabled = true;
+  try {
+    const res = await api('/api/detect', { method: 'POST', body: fd, signal: request.signal });
+    if (state.request !== request) return;
+    state.analysis = res;
+    $('#previewImg').src = res.annotated_url;
+    $('#showOriginal').disabled = false; $('#showOriginal').checked = false;
+    renderCounts(res.counts);
+    renderDetections(res.detections);
+    state.weights = { ...res.default_weights_g };
+    renderNutritionRows(); recalcNutrition();
+    renderModelInfo(res.model);
+    $('#saveBtn').disabled = false; $('#resetWeights').disabled = false;
+    $('#analysisStatus').textContent = res.total_objects
+      ? `Найдено объектов: ${res.total_objects}. Уточните массу порции и сохраните результат.`
+      : 'Целевые фрукты на фото не найдены. Этот результат можно сохранить в историю.';
+    toast(`Найдено объектов: ${res.total_objects}`);
+  } catch (e) {
+    if (e.name === 'AbortError' || state.request !== request) return;
+    $('#analysisStatus').textContent = 'Не удалось обработать фото. ' + e.message + ' Можно повторить распознавание.';
+    $('#analysisStatus').classList.add('analysis-error');
+    toast('Ошибка распознавания: ' + e.message, 'err');
+  } finally {
+    if (state.request === request) {
+      state.request = null;
+      $('#loader').classList.add('hidden'); $('#detectBtn').disabled = false;
+    }
+  }
+}
+
+function renderCounts(counts) {
+  $('#countCards').innerHTML = state.config.classes.map(c => `
+    <div class="rounded-xl p-3 border" style="border-color:${c.color}55;background:${c.color}10">
+      <div class="text-sm text-slate-600">${EMOJI[c.name]} ${esc(c.label_ru)}</div>
+      <div class="text-3xl font-bold" style="color:${c.color}">${state.analysis ? counts[c.name] || 0 : '—'}</div>
+    </div>`).join('');
+}
+
+function renderDetections(dets) {
+  $('#detTotal').textContent = dets.length;
+  $('#detTbody').innerHTML = dets.length ? dets.map((d, i) => {
+    const color = state.config.classes[d.class_id].color;
+    return `<tr class="border-t"><td class="py-1">${i + 1}</td>
+      <td><span class="inline-block w-2.5 h-2.5 rounded-full mr-1" style="background:${color}"></span>${EMOJI[d.class_name]} ${esc(state.config.classes[d.class_id].label_ru)}</td>
+      <td class="font-mono">${fmt(d.confidence * 100, 1)}%</td><td class="font-mono text-xs">[${d.bbox.map(v => Math.round(v)).join(', ')}]</td></tr>`;
+  }).join('') : '<tr><td colspan="4" class="py-3 text-center text-slate-500">Фрукты не найдены. Попробуйте уменьшить порог уверенности.</td></tr>';
+  $('#detTableWrap').classList.remove('hidden');
+}
+
+/* ---------------- Nutrition (клиентский пересчёт по тем же данным USDA) ---------------- */
+function renderNutritionRows() {
+  $('#nutriTbody').innerHTML = state.config.classes.map(c => `
+    <tr class="border-t">
+      <td class="py-2">${EMOJI[c.name]} ${esc(c.label_ru)}</td>
+      <td><input type="number" aria-label="Масса в граммах — ${esc(c.label_ru)}" min="0" step="1" data-cls="${c.name}" value="${Math.round(state.weights[c.name] || 0)}"
+          class="w-20 border border-slate-300 rounded px-2 py-1 text-sm weight-input" /></td>
+      <td class="text-right" id="kcal-${c.name}">0</td>
+      <td class="text-right text-xs" id="pfc-${c.name}">0 / 0 / 0</td>
+    </tr>`).join('');
+  $$('.weight-input').forEach(inp => inp.addEventListener('input', () => {
+    const v = parseFloat(inp.value);
+    state.weights[inp.dataset.cls] = isFinite(v) && v >= 0 ? v : 0;
+    recalcNutrition();
+  }));
+}
+
+function recalcNutrition() {
+  let tw = 0, tk = 0, tp = 0, tf = 0, tc = 0;
+  for (const c of state.config.classes) {
+    const w = state.weights[c.name] || 0, p = c.nutrition.per_100g, k = w / 100;
+    const kcal = p.kcal * k, pr = p.protein_g * k, fa = p.fat_g * k, ca = p.carbs_g * k;
+    tw += w; tk += kcal; tp += pr; tf += fa; tc += ca;
+    $(`#kcal-${c.name}`).textContent = fmt(kcal);
+    $(`#pfc-${c.name}`).textContent = `${fmt(pr)} / ${fmt(fa)} / ${fmt(ca)}`;
+  }
+  $('#totWeight').textContent = `${fmt(tw, 0)} г`;
+  $('#totKcal').textContent = fmt(tk);
+  $('#totPfc').textContent = `${fmt(tp)} / ${fmt(tf)} / ${fmt(tc)}`;
+}
+
+$('#resetWeights').addEventListener('click', () => {
+  if (!state.analysis) return;
+  state.weights = { ...state.analysis.default_weights_g };
+  renderNutritionRows(); recalcNutrition();
+});
+
+/* ---------------- Save ---------------- */
+$('#saveBtn').addEventListener('click', async () => {
+  if (!state.analysis) return;
+  const analysis = state.analysis;
+  const note = $('#noteInput').value;
+  $('#saveBtn').disabled = true;
+  try {
+    const rec = await api('/api/history', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ analysis_id: analysis.analysis_id, weights_g: state.weights, note: note || null }),
+    });
+    toast(`Сохранено в историю (запись #${rec.id})`);
+    if (state.analysis === analysis && $('#noteInput').value === note) $('#noteInput').value = '';
+    refreshBadge();
+  } catch (e) {
+    toast('Не удалось сохранить: ' + e.message, 'err');
+  } finally {
+    if (state.analysis === analysis) $('#saveBtn').disabled = false;
+  }
+});
+
+/* ---------------- History ---------------- */
+async function refreshBadge() {
+  try { state.history = await api('/api/history'); $('#historyBadge').textContent = state.history.length; } catch {}
+}
+
+async function loadHistory() {
+  try { state.history = await api('/api/history'); } catch (e) { return toast('Ошибка загрузки истории: ' + e.message, 'err'); }
+  const ids = new Set(state.history.map(r => r.id));
+  state.selected = new Set([...state.selected].filter(id => ids.has(id)));
+  $('#historyBadge').textContent = state.history.length;
+  $('#historyEmpty').classList.toggle('hidden', state.history.length > 0);
+  $('#historyTbody').innerHTML = state.history.map(r => {
+    const t = r.nutrition.total;
+    return `<tr class="border-t hover:bg-slate-50">
+      <td class="p-3"><input type="checkbox" class="row-sel accent-green-600" data-id="${r.id}" ${state.selected.has(r.id) ? 'checked' : ''} /></td>
+      <td class="p-3"><img src="${r.annotated_url}" class="w-20 h-14 object-cover rounded cursor-pointer" data-view="${r.id}" loading="lazy" alt=""/></td>
+      <td class="p-3 whitespace-nowrap">${new Date(r.created_at).toLocaleString('ru-RU')}<div class="text-xs text-slate-400 truncate max-w-[180px]">${esc(r.original_filename)}</div></td>
+      <td class="p-3">${r.counts.apple}</td><td class="p-3">${r.counts.banana}</td><td class="p-3">${r.counts.pear}</td><td class="p-3">${r.counts.orange}</td>
+      <td class="p-3">${fmt(t.weight_g, 0)}</td><td class="p-3 font-semibold">${fmt(t.kcal)}</td>
+      <td class="p-3 text-xs whitespace-nowrap">${fmt(t.protein_g)} / ${fmt(t.fat_g)} / ${fmt(t.carbs_g)}</td>
+      <td class="p-3 whitespace-nowrap space-x-1">
+        <button class="text-green-700 hover:underline" data-view="${r.id}">Открыть</button>
+        <a class="text-slate-600 hover:underline" href="/api/history/${r.id}/export?format=csv">CSV</a>
+        <a class="text-slate-600 hover:underline" href="/api/history/${r.id}/export?format=json">JSON</a>
+        <button class="text-red-600 hover:underline" data-del="${r.id}">Удалить</button>
+      </td></tr>`;
+  }).join('');
+  updateSelection();
+}
+
+$('#historyTbody').addEventListener('click', async (e) => {
+  const v = e.target.closest('[data-view]'), d = e.target.closest('[data-del]');
+  if (v) openRecord(+v.dataset.view);
+  if (d) {
+    if (!confirm(`Удалить запись #${d.dataset.del}?`)) return;
+    try { await api(`/api/history/${d.dataset.del}`, { method: 'DELETE' }); toast('Запись удалена'); loadHistory(); }
+    catch (err) { toast('Ошибка удаления: ' + err.message, 'err'); }
+  }
+});
+$('#historyTbody').addEventListener('change', e => {
+  if (!e.target.classList.contains('row-sel')) return;
+  const id = +e.target.dataset.id;
+  e.target.checked ? state.selected.add(id) : state.selected.delete(id);
+  updateSelection();
+});
+$('#selAll').addEventListener('change', e => {
+  state.selected = e.target.checked ? new Set(state.history.map(r => r.id)) : new Set();
+  $$('.row-sel').forEach(cb => cb.checked = e.target.checked);
+  updateSelection();
+});
+function updateSelection() {
+  $('#selCount').textContent = state.selected.size;
+  $$('[data-export="selected"]').forEach(b => b.disabled = state.selected.size === 0);
+  $('#selAll').checked = state.history.length > 0 && state.selected.size === state.history.length;
+}
+$$('.export-btn').forEach(b => b.addEventListener('click', () => {
+  const params = new URLSearchParams({ format: b.dataset.fmt });
+  if (b.dataset.export === 'selected') params.set('ids', [...state.selected].join(','));
+  window.location.href = `/api/export?${params}`;
+}));
+$('#refreshHistory').addEventListener('click', loadHistory);
+
+function openRecord(id) {
+  const r = state.history.find(x => x.id === id);
+  if (!r) return;
+  const items = r.nutrition.items, t = r.nutrition.total;
+  $('#modalTitle').textContent = `Запись #${r.id} — ${new Date(r.created_at).toLocaleString('ru-RU')}`;
+  $('#modalBody').innerHTML = `
+    <div class="grid md:grid-cols-2 gap-4 mb-4">
+      <figure><img src="${r.original_url}" class="rounded-lg w-full" alt=""/><figcaption class="text-xs text-slate-500 mt-1">Оригинал: ${esc(r.original_filename)} (${r.image_width}×${r.image_height})</figcaption></figure>
+      <figure><img src="${r.annotated_url}" class="rounded-lg w-full" alt=""/><figcaption class="text-xs text-slate-500 mt-1">Разметка: ${esc(r.model_weights)}, conf ≥ ${r.conf_threshold}</figcaption></figure>
+    </div>
+    ${r.note ? `<p class="mb-3 text-sm bg-slate-50 p-2 rounded">💬 ${esc(r.note)}</p>` : ''}
+    <table class="w-full text-sm mb-4">
+      <thead class="text-left text-slate-500"><tr><th>Фрукт</th><th>Кол-во</th><th>Вес, г</th><th>Ккал</th><th>Б</th><th>Ж</th><th>У</th><th>Источник</th></tr></thead>
+      <tbody>${state.config.classes.map(c => { const it = items[c.name]; return `<tr class="border-t">
+        <td class="py-1">${EMOJI[c.name]} ${esc(c.label_ru)}</td><td>${r.counts[c.name]}</td><td>${fmt(it.weight_g, 0)}</td>
+        <td>${fmt(it.kcal)}</td><td>${fmt(it.protein_g)}</td><td>${fmt(it.fat_g)}</td><td>${fmt(it.carbs_g)}</td>
+        <td><a class="text-green-700 underline" target="_blank" rel="noopener" href="${esc(it.fdc_url)}">FDC ${it.fdc_id}</a></td></tr>`; }).join('')}
+      </tbody>
+      <tfoot><tr class="border-t font-semibold"><td class="pt-1">Итого</td><td>${r.total_objects}</td><td>${fmt(t.weight_g, 0)}</td>
+        <td>${fmt(t.kcal)}</td><td>${fmt(t.protein_g)}</td><td>${fmt(t.fat_g)}</td><td>${fmt(t.carbs_g)}</td><td></td></tr></tfoot>
+    </table>
+    <details><summary class="cursor-pointer text-sm font-medium">JSON детекций (${r.detections.length})</summary>
+      <pre class="text-xs bg-slate-900 text-green-200 p-3 rounded-lg mt-2 overflow-auto max-h-64">${esc(JSON.stringify(r.detections, null, 2))}</pre></details>
+    <div class="mt-4 flex gap-2">
+      <a class="px-3 py-1.5 rounded-lg border text-sm" href="/api/history/${r.id}/export?format=csv">Экспорт CSV</a>
+      <a class="px-3 py-1.5 rounded-lg border text-sm" href="/api/history/${r.id}/export?format=json">Экспорт JSON</a>
+    </div>`;
+  $('#modal').classList.remove('hidden');
+}
+$('#modalClose').addEventListener('click', () => $('#modal').classList.add('hidden'));
+$('#modal').addEventListener('click', e => { if (e.target.id === 'modal') $('#modal').classList.add('hidden'); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') $('#modal').classList.add('hidden'); });
+
+/* ---------------- Init ---------------- */
+(async () => {
+  try { await loadConfig(); await refreshBadge(); }
+  catch (e) { toast('Сервер недоступен: ' + e.message, 'err'); }
+  // Пока модель грузится в фоне — обновляем статус.
+  const poll = setInterval(async () => {
+    try { const h = await api('/api/health'); renderModelInfo(h.model); if (h.model.loaded) clearInterval(poll); } catch {}
+  }, 3000);
+})();
+</script>
+</body>
+</html>
