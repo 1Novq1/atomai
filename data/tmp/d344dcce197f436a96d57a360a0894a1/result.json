@@ -1,1 +1,0 @@
-{"analysis_id": "d344dcce197f436a96d57a360a0894a1", "original_filename": "95MwHTnxNLNcsAAA5FTpfsV0ZVtUJUFklAMhV4dpyhRIppEpVmqcmIDQMLQf6dAj6DM59mvlHvjttngOT7UcMcCD.jpg", "image_width": 626, "image_height": 940, "model_weights": "best.pt", "conf_threshold": 0.55, "detections": [], "counts": {"apple": 0, "banana": 0, "pear": 0, "orange": 0}}
