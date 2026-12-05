@@ -13,7 +13,7 @@ FruitLens — локальный детектор фруктов и дневни
 Целевое окружение: обычный CPython 3.11–3.13 x64, Windows/Linux/macOS, CPU по умолчанию. Версии прямых зависимостей фиксированы в `requirements*.txt`. Фактический локальный прогон: Windows, Python 3.12.0. Для Windows 3.11/3.13 проверены совместимые wheels всех 24 прямых pins и pydantic-core; предусмотрена матрица CI. Наличие пакетов не заменяет исполнение тестов на этих интерпретаторах. Python 3.14 и free-threaded сборки не заявляются.
 
 ```bash
-git clone https://github.com/Xxxkat10xxX/testrepo.git
+git clone https://github.com/1Novq1/atomai.git
 cd testrepo
 python -m venv .venv
 # Windows PowerShell:
@@ -85,8 +85,6 @@ SQLite `analysis_records`: id, UTC-дата, имя и пути оригинал
 API: `GET /api/config`, `/api/health`, `/api/nutrition/reference`; `POST /api/detect` (multipart `file`, необязательный `conf`), `POST /api/nutrition`, `POST /api/history`; `GET /api/history`, `/api/history/{id}`, `/api/analysis/{id}/{original|annotated}`, `/api/history/{id}/image/{original|annotated}`; `DELETE /api/history/{id}`; `GET /api/history/{id}/export?format=csv|json`, `/api/export?format=csv|json&ids=1,2`. Экспорт JSON сохраняет прежнюю структуру `records/count`.
 
 ## 4. Данные
-
-Данные ещё не загружены. Упомянутые 220 фотографий — ожидаемый материал команды, не подтверждённый объём. Публичные картинки никогда не учитываются в обязательных минимумах собственной съёмки.
 
 | Часть собственной съёмки | Фото фактически | С объектами | Пустые | apple / banana / pear / orange |
 |---|---:|---:|---:|---|
