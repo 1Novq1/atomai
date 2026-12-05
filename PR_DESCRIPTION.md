@@ -1,9 +1,0 @@
-Title: Complete FruitLens offline UI and reproducible four-class ML workflow
-
-FruitLens now includes local UI styles, shared inference defaults, label collision handling, explicit USDA calculation/source metadata, and an end-to-end YOLO11 data, training and evaluation workflow while retaining existing API routes and SQLite records. The dataset audit separates own photographs from public data and rejects split leaks and malformed annotations.
-
-COCO-style AP uses a separate conf=0.001 stream; operating-point P/R/F1 and two count MAEs use the chosen own-validation threshold. Organizer inference requires a committed freeze manifest with matching weights SHA256, code, preprocessing and library versions; JSON/CSV default to PDF IDs 1–4 while YOLO remains 0–3. Both operating and low-threshold AP predictions are retained, including empty frames.
-
-Validation: 40 pytest tests passed on Windows/Python 3.12.0, including all five original API tests; seven CLI help commands passed; no external URLs remain in app/static; real run.py startup and UI/config/health/CSS returned 200; browser analysis/history views produced no JavaScript errors. Independent AP matched pycocotools 2.0.11 across 40 synthetic scenes within 1.11e-16. Synthetic untrained-model smoke checks exercised evaluation/sweep/freeze and all three organizer formats, including freeze/conf rejection. pip check passed; Python 3.11/3.13 Windows wheels were checked, and a CI matrix is included.
-
-No own photographs, trained best.pt, real quality metrics or organizer results were provided. Docker was not available, other Python/platform test executions remain unverified, and direct online USDA verification was blocked by connection resets. README documents these limits, all nine required sections and the remaining real-data submission steps. This PR prepares the workflow; it does not claim the hackathon's data/training requirements have already been met.
