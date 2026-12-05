@@ -1,0 +1,160 @@
+{
+  "conf": 0.55,
+  "matching_iou": 0.5,
+  "per_class": {
+    "apple": {
+      "precision": 0.9459459459459459,
+      "recall": 0.8433734939759037,
+      "f1": 0.8917197452229301,
+      "tp": 70,
+      "fp": 4,
+      "fn": 13,
+      "gt": 83,
+      "ap50": 0.9510347911333722
+    },
+    "banana": {
+      "precision": 0.9090909090909091,
+      "recall": 0.7317073170731707,
+      "f1": 0.8108108108108109,
+      "tp": 30,
+      "fp": 3,
+      "fn": 11,
+      "gt": 41,
+      "ap50": 0.7814786156063079
+    },
+    "pear": {
+      "precision": 0.8932038834951457,
+      "recall": 0.968421052631579,
+      "f1": 0.9292929292929294,
+      "tp": 92,
+      "fp": 11,
+      "fn": 3,
+      "gt": 95,
+      "ap50": 0.9907805130647316
+    },
+    "orange": {
+      "precision": 1.0,
+      "recall": 0.9767441860465116,
+      "f1": 0.988235294117647,
+      "tp": 42,
+      "fp": 0,
+      "fn": 1,
+      "gt": 43,
+      "ap50": 0.9702970297029703
+    }
+  },
+  "macro_f1": 0.9050146948610793,
+  "mAP50": 0.9233977373768455,
+  "mAP50:95": 0.7769546732043378,
+  "ap_classes_with_gt": 4,
+  "mae_per_image_class": 0.10112359550561797,
+  "mae_total_per_image": 0.29213483146067415,
+  "images": 89,
+  "mean_inference_ms": 186.07485055886838,
+  "hardware": {
+    "platform": "Windows-11-10.0.26300-SP0",
+    "python": "3.12.0",
+    "cpu": "Intel64 Family 6 Model 204 Stepping 3, GenuineIntel",
+    "logical_cpus": 8,
+    "ram_gb": 15.49,
+    "cuda": false,
+    "mps": false,
+    "gpus": [],
+    "xpu_devices": [],
+    "versions": {
+      "ultralytics": "8.3.253",
+      "torch": "2.7.1",
+      "torchvision": "0.22.1",
+      "pillow": "11.1.0",
+      "numpy": "2.1.3"
+    }
+  },
+  "inference": {
+    "conf": 0.55,
+    "nms_iou": 0.5,
+    "imgsz": 640,
+    "device": "cpu",
+    "preprocessing": "Pillow:EXIF-transpose,RGB;Ultralytics:letterbox",
+    "class_names": [
+      "apple",
+      "banana",
+      "pear",
+      "orange"
+    ],
+    "max_det": 300,
+    "augment": false,
+    "half": false,
+    "rect": true,
+    "ap_conf": 0.001
+  },
+  "weights_sha256": "30b84fe0942efaf102e21eee613cab131d50d5bdb670b86cf501fe1638b2e8d3",
+  "holdout_sha256": "2f9abf10dc39bb1bef8412fa7e31249249469ccad2ea0c600cb55a706d3ff2d5",
+  "ap_conf": 0.001,
+  "split": "own_holdout",
+  "timing_conf": 0.001,
+  "empty_images": 27,
+  "empty_images_with_detections": 0,
+  "empty_false_positives": 0,
+  "sweep": [
+    {
+      "conf": 0.15,
+      "macro_f1": 0.855184571058998,
+      "mae_per_image_class": 0.17415730337078653
+    },
+    {
+      "conf": 0.2,
+      "macro_f1": 0.8726447197615472,
+      "mae_per_image_class": 0.14887640449438203
+    },
+    {
+      "conf": 0.25,
+      "macro_f1": 0.8829157641111249,
+      "mae_per_image_class": 0.12078651685393259
+    },
+    {
+      "conf": 0.3,
+      "macro_f1": 0.8905669292691518,
+      "mae_per_image_class": 0.10955056179775281
+    },
+    {
+      "conf": 0.35,
+      "macro_f1": 0.8892495909564183,
+      "mae_per_image_class": 0.10674157303370786
+    },
+    {
+      "conf": 0.4,
+      "macro_f1": 0.8965111736208783,
+      "mae_per_image_class": 0.11235955056179775
+    },
+    {
+      "conf": 0.45,
+      "macro_f1": 0.8996726603099152,
+      "mae_per_image_class": 0.10112359550561797
+    },
+    {
+      "conf": 0.5,
+      "macro_f1": 0.898019797229079,
+      "mae_per_image_class": 0.09831460674157304
+    },
+    {
+      "conf": 0.55,
+      "macro_f1": 0.9050146948610793,
+      "mae_per_image_class": 0.10112359550561797
+    },
+    {
+      "conf": 0.6,
+      "macro_f1": 0.9029634832280239,
+      "mae_per_image_class": 0.09831460674157304
+    },
+    {
+      "conf": 0.65,
+      "macro_f1": 0.8787274037054547,
+      "mae_per_image_class": 0.1151685393258427
+    },
+    {
+      "conf": 0.7,
+      "macro_f1": 0.841452632293215,
+      "mae_per_image_class": 0.13202247191011235
+    }
+  ]
+}

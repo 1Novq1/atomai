@@ -1,0 +1,61 @@
+{
+  "initial_model": "C:\\Users\\ARSLAN\\hackaton\\fruitlens-xpu\\warmstart\\warmstart_m_4cls.pt",
+  "best_weights": "C:\\Users\\ARSLAN\\hackaton\\fruitlens-xpu\\runs\\fruit-medium\\training\\yolo11m_a\\weights\\best.pt",
+  "best_sha256": "30b84fe0942efaf102e21eee613cab131d50d5bdb670b86cf501fe1638b2e8d3",
+  "arguments": {
+    "data": "C:\\Users\\ARSLAN\\hackaton\\fruitlens-xpu\\training-3000\\data.yaml",
+    "model": "C:\\Users\\ARSLAN\\hackaton\\fruitlens-xpu\\warmstart\\warmstart_m_4cls.pt",
+    "stage": "a",
+    "epochs": 10,
+    "patience": null,
+    "imgsz": 640,
+    "batch": 16,
+    "name": "yolo11m_a",
+    "seed": 42,
+    "device": "xpu:0",
+    "workers": null,
+    "amp": false,
+    "xpu_labels_on_cpu": false,
+    "output_dir": "C:\\Users\\ARSLAN\\hackaton\\fruitlens-xpu\\runs\\fruit-medium\\training"
+  },
+  "training_options": {
+    "hsv_h": 0.01,
+    "hsv_s": 0.5,
+    "hsv_v": 0.4,
+    "mosaic": 1.0,
+    "close_mosaic": 0,
+    "fliplr": 0.5,
+    "flipud": 0.0,
+    "epochs": 10,
+    "freeze": 10,
+    "optimizer": "AdamW",
+    "lr0": 0.002,
+    "lrf": 0.1,
+    "warmup_epochs": 2,
+    "erasing": 0.2,
+    "scale": 0.5,
+    "workers": 4,
+    "amp": false
+  },
+  "epochs_completed": 10,
+  "hardware": {
+    "platform": "Windows-11-10.0.26300-SP0",
+    "python": "3.12.0",
+    "cpu": "Intel64 Family 6 Model 183 Stepping 1, GenuineIntel",
+    "logical_cpus": 32,
+    "ram_gb": 31.78,
+    "cuda": false,
+    "mps": false,
+    "gpus": [],
+    "xpu_devices": [
+      "Intel(R) Arc(TM) A770 Graphics"
+    ],
+    "versions": {
+      "ultralytics": "8.4.203",
+      "torch": "2.11.0+xpu",
+      "torchvision": "0.26.0+xpu",
+      "pillow": "13.0.0",
+      "numpy": "2.5.5"
+    }
+  }
+}

@@ -1,0 +1,57 @@
+{
+  "created_at": "2026-12-05T15:48:26.482161+00:00",
+  "git_revision": "9d40b104383896180a8e2481c0a90e2af6615ddc",
+  "weights_sha256": "30b84fe0942efaf102e21eee613cab131d50d5bdb670b86cf501fe1638b2e8d3",
+  "inference": {
+    "conf": 0.55,
+    "nms_iou": 0.5,
+    "imgsz": 640,
+    "device": "cpu",
+    "preprocessing": "Pillow:EXIF-transpose,RGB;Ultralytics:letterbox",
+    "class_names": [
+      "apple",
+      "banana",
+      "pear",
+      "orange"
+    ],
+    "max_det": 300,
+    "augment": false,
+    "half": false,
+    "rect": true,
+    "ap_conf": 0.001
+  },
+  "versions": {
+    "ultralytics": "8.3.253",
+    "torch": "2.7.1",
+    "torchvision": "0.22.1",
+    "pillow": "11.1.0",
+    "numpy": "2.1.3"
+  },
+  "source_sha256": {
+    "app/__init__.py": "09e8c337c3b4ce2839915fd3b71c1ca70e86942370a34dfe6fcd0ff7f74d76a0",
+    "app/config.py": "f52f412031005f1c3a0463e47d357aa868c50b8ebfa9ebb4d70aa96fdb3eec3f",
+    "app/database.py": "8b54883213b5b19e257edbcae9e8752fd97e7208ea451343e5650320278b6878",
+    "app/detector.py": "6a6e27b6fe763dff0d827c5a06aaf67ed343282c0c1b7b72c684751b1f95fe17",
+    "app/export.py": "bea155846f6e3cf7cf24a8e56d21c4a405185ac245fbcfc60d316497fa976f7f",
+    "app/main.py": "87f62bfd0e7bd275e059ca4a09f3bd9e89fe00a853d0e28628dd8fa677f29a68",
+    "app/models.py": "ebb425d0483f3fc7d4117a6ea113f32f312ad0c2caaabe31e2d0ba6a9376b32c",
+    "app/nutrition.py": "32b102b73e03794690c4db63d75485288aa9321b5494e42af929617aea1d2f70",
+    "app/schemas.py": "8348e6bcce6184a97b9e8912571d7b824ee9e6cde40536be47289c1d1448ada3",
+    "app/storage.py": "505da23f186620fa4de8c93980b335ff65813ff4cb7fe29b0ce94cbaccfa620b",
+    "ml/__init__.py": "d4632337bd81a8bbc2c234749e57ca8879be562a7cf9c989b035d7bfd9355b0c",
+    "ml/assemble_public.py": "6bc5cdb47129b110e5b748a882f085f498210c0542dc893cd2d358abfc6d8560",
+    "ml/auto_label.py": "1b923e6d8a5762babc29683727faf5543991436e3eaa54625fd73cbd795eda7b",
+    "ml/common.py": "e04a2e10380f0330f3c92c82dd2a3bd921b9a4db47968e505453381c4dc73b2a",
+    "ml/compare_models.py": "0d53e55ed2026b21a504210615f3e97ee4a91cd520f5248ea785376fd4be7211",
+    "ml/evaluate.py": "ec52752b5e5f87ae6c86eb5988b329d5bdbf02b54a94cea5203e271c5a35bbb2",
+    "ml/freeze.py": "56e2db6b5499cf58f8291e66a158c40fe1f0c71b6330a7975b090fda59afcbe9",
+    "ml/metrics.py": "0dd7536ed7bbe376a34a3a10d87b94161d375efb6600d3baa67623f0947563ab",
+    "ml/predict_organizer.py": "ca66d0b9f4814da26ae745f7613ab3bcfe151e0e84edb5d433addb856c09a0bd",
+    "ml/prepare_warmstart.py": "a27fa09a483acdd6a770b208316adb0390f92c287a4587130f7b8d8503dd8aec",
+    "ml/report.py": "678ce5025c33694cbee09cc16f32e167b95975f6970f8c9a5dd8ea44d3ab7dd9",
+    "ml/train.py": "7badb91bf568f4744a63373e179645c2da987194ee02f988f497db6ee13ae131",
+    "ml/train_xpu_series.py": "bf05a24fb211bd708aea8ad44e0b0e4de40615a03e9c8bed3cd8fd152daef42b",
+    "ml/validate_dataset.py": "7fc821cbd76885ab2af5d44ba9eb5b62c331ea48d4efe77414b760df15a78af7",
+    "ml/xpu_smoke.py": "5bc778b0e5580cabe64d6afa497e526901eb21049af706892e9b02b64e1f583e"
+  }
+}

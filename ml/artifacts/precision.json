@@ -1,0 +1,6 @@
+{
+  "device": "xpu:0",
+  "requested_amp": false,
+  "actual_amp": false,
+  "cpu_label_packing": false
+}
